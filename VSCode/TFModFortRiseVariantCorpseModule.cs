@@ -54,8 +54,15 @@ namespace TFModFortRiseVariantCorpse
     }
 
     public static bool activated(int playerIndex) {
-      return VariantManager.GetCustomVariant("Corpse")
-      || (TFModFortRiseVariantCorpseModule.Settings.activated && activatedFor(playerIndex));
+      try
+      {
+        return VariantManager.GetCustomVariant("Corpse")
+        || (TFModFortRiseVariantCorpseModule.Settings.activated && activatedFor(playerIndex));
+      }
+      catch (Exception ex)
+      {
+        return false; 
+      }
     }
 
     public static bool activatedFor(int playerIndex)
