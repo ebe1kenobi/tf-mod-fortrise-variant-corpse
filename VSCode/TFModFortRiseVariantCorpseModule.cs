@@ -1,62 +1,67 @@
-﻿using TowerFall;
-using System;
+﻿using System;
+using System.Diagnostics;
+using System.Reflection.Metadata;
 using FortRise;
-using Monocle;
+using Microsoft.Extensions.Logging;
 using Microsoft.Xna.Framework;
+using Monocle;
+using MonoMod.Cil;
+using TowerFall;
 
 namespace TFModFortRiseVariantCorpse
 {
-  [Fort("com.ebe1.kenobi.TFModFortRiseVariantCorpse", "TFModFortRiseVariantCorpse")]
-  public class TFModFortRiseVariantCorpseModule : FortModule
+  public class TFModFortRiseVariantCorpseModule : Mod
   {
     public static TFModFortRiseVariantCorpseModule Instance;
-    public Atlas Atlas;
+    private static Type[] Registerables = [
+        typeof(TextureRegistry),
+        typeof(Variants)
+
+    ];
+    internal Type[] Hookables = [
+        typeof(MyPlayer),
+        typeof(MyXGamepadInput),
+
+    ];
     // purple 0: Color:{R:122 G:66 B:255 A:255}
     // blue 1: Color:{R:60 G:159 B:252 A:255}
     // red  Color:{R:211 G:0 B:0 A:255} 
     // pink Color:{R:248 G:120 B:248 A:255}
     public static Color purple = new Color(122, 66, 255, 255); 
 
-    public override Type SettingsType => typeof(TFModFortRiseVariantCorpseSettings);
-    public static TFModFortRiseVariantCorpseSettings Settings => (TFModFortRiseVariantCorpseSettings)Instance.InternalSettings;
-    public TFModFortRiseVariantCorpseModule()
+    public static TFModFortRiseVariantCorpseSettings Settings => Instance.GetSettings<TFModFortRiseVariantCorpseSettings>()!;
+    public TFModFortRiseVariantCorpseModule(IModContent content, IModuleContext context, ILogger logger) : base(content, context, logger)
     {
+      if (!Debugger.IsAttached)
+      {
+        //Debugger.Launch(); // Proposera d’attacher Visual Studio
+      }
       Instance = this;
       //Logger.Init("TFModFortRiseVariantCorpse");
+
+
+      foreach (var hookable in Hookables)
+      {
+        hookable.GetMethod(nameof(IHookable.Load))!.Invoke(null, [context.Harmony]);
+      }
+
+      foreach (var registerable in Registerables)
+      {
+        registerable.GetMethod(nameof(IRegisterable.Register))!.Invoke(null, [content, context.Registry]);
+      }
     }
 
-    public override void Load()
+    public override ModuleSettings CreateSettings()
     {
-      MyPlayer.Load();
-      MyXGamepadInput.Load();
-    }
-
-    public override void Unload()
-    {
-      MyPlayer.Unload();
-      MyXGamepadInput.Unload();
-      Instance = null;
-    }
-
-    public override void LoadContent()
-    {
-      Atlas = Content.LoadAtlas("Atlas/atlas.xml", "Atlas/atlas.png");
+      return new TFModFortRiseVariantCorpseSettings();
     }
 
 
-    public override void OnVariantsRegister(VariantManager manager, bool noPerPlayer = false)
-    {
-      var icon = new CustomVariantInfo(
-          "Corpse", VariantManager.GetVariantIconFromName("Corpse", Atlas),
-          CustomVariantFlags.None
-          );
-      manager.AddVariant(icon);
-    }
 
     public static bool activated(int playerIndex) {
       try
       {
-        return VariantManager.GetCustomVariant("Corpse")
+        return Variants.Corpse.IsActive()
         || (TFModFortRiseVariantCorpseModule.Settings.activated && activatedFor(playerIndex));
       }
       catch (Exception ex)
@@ -67,7 +72,7 @@ namespace TFModFortRiseVariantCorpse
 
     public static bool activatedFor(int playerIndex)
     {
-      if (TFModFortRiseVariantCorpseModule.Settings.activatedFor == TFModFortRiseVariantCorpseSettings.all) return true;
+      if (TFModFortRiseVariantCorpseModule.Settings.activatedFor =="All") return true;
       Color color = ArcherData.Get(TFGame.Characters[playerIndex], TFGame.AltSelect[playerIndex]).ColorA;
       return color.Equals(purple);
     }

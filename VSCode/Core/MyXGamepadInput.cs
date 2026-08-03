@@ -1,55 +1,61 @@
-﻿using FortRise;
-using Microsoft.Xna.Framework.Input;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using FortRise;
+using HarmonyLib;
+using Microsoft.Xna.Framework.Input;
 using Monocle;
 using TowerFall;
+using static TowerFall.Player;
 
 namespace TFModFortRiseVariantCorpse
 {
-  internal class MyXGamepadInput
+  internal class MyXGamepadInput : IHookable
   {
     public static Dictionary<int, bool> ShoulderCheck = new Dictionary<int, bool>(8);
 
-    internal static void Load()
+    public static void Load(IHarmony harmony)
     {
-      On.TowerFall.XGamepadInput.GetState += GetState_patch;
-      On.TowerFall.XGamepadInput.ctor += ctor_patch;
+      harmony.Patch(
+          AccessTools.DeclaredConstructor(typeof(XGamepadInput), [
+            typeof(int),
+          ]),
+          prefix: new HarmonyMethod(ctor_patch)
+      );
+      harmony.Patch(
+          AccessTools.DeclaredMethod(typeof(XGamepadInput), nameof(XGamepadInput.GetState)),
+          postfix: new HarmonyMethod(GetState_patch)
+      );
     }
 
-    internal static void Unload()
-    {
-      On.TowerFall.XGamepadInput.GetState -= GetState_patch;
-      On.TowerFall.XGamepadInput.ctor -= ctor_patch;
-    }
-
-    public static void ctor_patch(On.TowerFall.XGamepadInput.orig_ctor orig, global::TowerFall.XGamepadInput self, int xGamepadID) {
+    public static void ctor_patch(XGamepadInput __instance, int xGamepadID) {
       ShoulderCheck[xGamepadID] = false;
-      orig(self, xGamepadID);
     }
 
-    public static InputState GetState_patch(On.TowerFall.XGamepadInput.orig_GetState orig, global::TowerFall.XGamepadInput self){
-      InputState input  = orig(self);
+    // __result DOIT etre passe par ref : InputState est une struct, donc sans "ref"
+    // la reaffectation ci-dessous serait faite sur une copie locale et la valeur
+    // reellement retournee par GetState resterait inchangee (patch sans effet).
+    public static void GetState_patch(XGamepadInput __instance, ref InputState __result)
+    {
 
-      if (!TFModFortRiseVariantCorpseModule.activated(self.XGamepadIndex)) return input;
+      if (!TFModFortRiseVariantCorpseModule.activated(__instance.XGamepadIndex)) return;
 
-      MInput.XGamepadData xgamepad = self.XGamepad;
-      ShoulderCheck[self.XGamepadIndex] = xgamepad.Check(Buttons.LeftShoulder) || xgamepad.Check(Buttons.RightShoulder);
+      MInput.XGamepadData xgamepad = __instance.XGamepad;
+      ShoulderCheck[__instance.XGamepadIndex] = xgamepad.Check(Buttons.LeftShoulder) || xgamepad.Check(Buttons.RightShoulder);
 
-      return new InputState
+      __result = new InputState
       {
-        MoveX = input.MoveX,
-        MoveY = input.MoveY,
-        AimAxis = input.AimAxis,
-        JumpCheck = input.JumpCheck,
-        JumpPressed = input.JumpPressed,
-        ShootCheck = input.ShootCheck,
-        ShootPressed = input.ShootPressed,
-        AltShootCheck = input.AltShootCheck,
-        AltShootPressed = input.AltShootPressed,
+        MoveX = __result.MoveX,
+        MoveY = __result.MoveY,
+        AimAxis = __result.AimAxis,
+        JumpCheck = __result.JumpCheck,
+        JumpPressed = __result.JumpPressed,
+        ShootCheck = __result.ShootCheck,
+        ShootPressed = __result.ShootPressed,
+        AltShootCheck = __result.AltShootCheck,
+        AltShootPressed = __result.AltShootPressed,
 
         //DodgeCheck = (xgamepad.Check(Buttons.LeftShoulder) || xgamepad.Check(Buttons.RightShoulder) || xgamepad.LeftTriggerCheck(0.1f) || xgamepad.RightTriggerCheck(0.1f)),
         //DodgePressed = (xgamepad.Pressed(Buttons.LeftShoulder) || xgamepad.Pressed(Buttons.RightShoulder) || xgamepad.LeftTriggerPressed(0.1f) || xgamepad.RightTriggerPressed(0.1f)),
@@ -62,7 +68,7 @@ namespace TFModFortRiseVariantCorpse
         //ShoulderPressed = xgamepad.Pressed(Buttons.LeftShoulder) || xgamepad.Pressed(Buttons.RightShoulder),
         //ShoulderReleased = xgamepad.Released(Buttons.LeftShoulder) || xgamepad.Released(Buttons.RightShoulder),
 
-        ArrowsPressed = input.ArrowsPressed
+        ArrowsPressed = __result.ArrowsPressed
       };
     }
   }

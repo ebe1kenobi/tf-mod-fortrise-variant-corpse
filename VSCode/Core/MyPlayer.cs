@@ -1,76 +1,89 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Net;
-using Monocle;
 using FortRise;
+using HarmonyLib;
 using Microsoft.Xna.Framework;
-using TowerFall;
+using Monocle;
 using MonoMod.Utils;
+using TowerFall;
+using static TowerFall.Player;
 
 namespace TFModFortRiseVariantCorpse
 {
-  public class MyPlayer
+  public class MyPlayer : IHookable
   {
     public static Dictionary<int, bool> isFakingDeath = new Dictionary<int, bool>(8);
     public static Dictionary<int, PlayerCorpse> fakeCorpse = new Dictionary<int, PlayerCorpse>(8);
     public static Dictionary<int, Player> player = new Dictionary<int, Player>(8);
     public static Dictionary<int, WrapHitbox> collider = new Dictionary<int, WrapHitbox>(8);
     public static Dictionary<int, bool> purpleParticle = new Dictionary<int, bool>(8);
-    
-    internal static void Load()
+
+    public static void Load(IHarmony harmony)
     {
-      On.TowerFall.Player.ctor += ctor_patch;
-      On.TowerFall.Player.Update += Update_patch;
-      On.TowerFall.Player.HUDRender += HUDRender_patch;
-      
+      harmony.Patch(
+          AccessTools.DeclaredConstructor(typeof(Player), [
+            typeof(int),
+            typeof(Vector2),
+            typeof(Allegiance),
+            typeof(Allegiance),
+            typeof(PlayerInventory),
+            typeof(HatStates),
+            typeof(bool),
+            typeof(bool),
+            typeof(bool)
+          ]),
+          postfix: new HarmonyMethod(ctor_patch)
+      );
+      harmony.Patch(
+          AccessTools.DeclaredMethod(typeof(Player), nameof(Player.Update)),
+          postfix: new HarmonyMethod(Update_patch)
+      );
+      // Prefix (et non postfix) : quand le joueur fait le mort, on doit POUVOIR
+      // sauter le rendu du HUD vanilla, ce qu'un postfix ne permet pas.
+      harmony.Patch(
+          AccessTools.DeclaredMethod(typeof(Player), nameof(Player.HUDRender)),
+          prefix: new HarmonyMethod(HUDRender_patch)
+      );
     }
 
-    internal static void Unload()
-    {
-      On.TowerFall.Player.ctor += ctor_patch;
-      On.TowerFall.Player.Update -= Update_patch;
-      On.TowerFall.Player.HUDRender -= HUDRender_patch;
-    }
 
-
-    public static void ctor_patch(On.TowerFall.Player.orig_ctor orig, TowerFall.Player self, int playerIndex, Vector2 position, Allegiance allegiance, Allegiance teamColor, global::TowerFall.PlayerInventory inventory, global::TowerFall.Player.HatStates hatState, bool frozen, bool flash, bool indicator)
+    public static void ctor_patch(Player __instance, int playerIndex, Vector2 position, Allegiance allegiance, Allegiance teamColor, global::TowerFall.PlayerInventory inventory, global::TowerFall.Player.HatStates hatState, bool frozen, bool flash, bool indicator)
     {
-      orig(self, playerIndex, position, allegiance, teamColor, inventory, hatState, frozen, flash, indicator);
       isFakingDeath[playerIndex] = false;
       fakeCorpse[playerIndex] = null;
-      player[playerIndex] = self;
+      player[playerIndex] = __instance;
     }
 
-    public static void HUDRender_patch(On.TowerFall.Player.orig_HUDRender orig, TowerFall.Player self, bool wrapped)
+    // Le HUD n'est dessine que si le joueur ne fait PAS le mort : sinon il
+    // trahirait la ruse (fleches, indicateur...) alors qu'il est cense etre mort.
+    // Rendre false saute le rendBu vanilla.
+    public static bool HUDRender_patch(Player __instance, bool wrapped)
     {
-      if (!isFakingDeath[self.PlayerIndex])
-      {
-        orig(self, wrapped);
-      }
+      return !isFakingDeath[__instance.PlayerIndex];
     }
 
-    public static void Update_patch(On.TowerFall.Player.orig_Update orig, global::TowerFall.Player self)
+    public static void Update_patch(Player __instance)
     {
-      orig(self);
 
-      if (!TFModFortRiseVariantCorpseModule.activated(self.PlayerIndex)) return;
+      if (!TFModFortRiseVariantCorpseModule.activated(__instance.PlayerIndex)) return;
 
       //check only Xgamepad supported
-      if (!MyXGamepadInput.ShoulderCheck.ContainsKey(self.PlayerIndex)) return;
+      if (!MyXGamepadInput.ShoulderCheck.ContainsKey(__instance.PlayerIndex)) return;
 
-      if (MyXGamepadInput.ShoulderCheck[self.PlayerIndex] && !isFakingDeath[self.PlayerIndex])
+      if (MyXGamepadInput.ShoulderCheck[__instance.PlayerIndex] && !isFakingDeath[__instance.PlayerIndex])
       {
-        StartFakeDeath(self.PlayerIndex, self);
+        StartFakeDeath(__instance.PlayerIndex, __instance);
       }
 
-      if (!MyXGamepadInput.ShoulderCheck[self.PlayerIndex] && isFakingDeath[self.PlayerIndex])
+      if (!MyXGamepadInput.ShoulderCheck[__instance.PlayerIndex] && isFakingDeath[__instance.PlayerIndex])
       {
-        EndFakeDeath(self.PlayerIndex, self);
+        EndFakeDeath(__instance.PlayerIndex, __instance);
       }
 
-      if (isFakingDeath[self.PlayerIndex])
+      if (isFakingDeath[__instance.PlayerIndex])
       {
-        UpdateFakeDeath(self.PlayerIndex, self);
+        UpdateFakeDeath(__instance.PlayerIndex, __instance);
       }
     }
 
