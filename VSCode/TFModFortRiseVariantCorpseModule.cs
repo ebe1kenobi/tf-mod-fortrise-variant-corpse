@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Reflection.Metadata;
 using FortRise;
@@ -37,7 +37,7 @@ namespace TFModFortRiseVariantCorpse
         //Debugger.Launch(); // Proposera d’attacher Visual Studio
       }
       Instance = this;
-      //Logger.Init("TFModFortRiseVariantCorpse");
+      TFModFortRiseVariantCorpse.Logger.Init(logger);
 
 
       foreach (var hookable in Hookables)
