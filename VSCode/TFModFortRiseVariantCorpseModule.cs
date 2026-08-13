@@ -20,6 +20,7 @@ namespace TFModFortRiseVariantCorpse
     ];
     internal Type[] Hookables = [
         typeof(MyPlayer),
+        typeof(MyVariantToggle),
         typeof(MyXGamepadInput),
 
     ];
@@ -48,6 +49,32 @@ namespace TFModFortRiseVariantCorpse
       foreach (var registerable in Registerables)
       {
         registerable.GetMethod(nameof(IRegisterable.Register))!.Invoke(null, [content, context.Registry]);
+      }
+    }
+
+    /// <summary>
+    /// Ecrit les reglages sur-le-champ.
+    ///
+    /// FortRise ne les enregistre qu'en quittant son ecran d'options : une valeur
+    /// changee dans la popup du variant - ou juste avant de quitter le jeu - etait
+    /// perdue. SaveSettings est protegee, d'ou la reflexion.
+    /// </summary>
+    public static void SaveSettingsNow()
+    {
+      if (Instance == null)
+      {
+        return;
+      }
+
+      try
+      {
+        var method = typeof(Mod).GetMethod("SaveSettings",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        method?.Invoke(Instance, null);
+      }
+      catch (Exception e)
+      {
+        TFModFortRiseVariantCorpse.Logger.Info($"[Settings] sauvegarde immediate impossible : {e.Message}");
       }
     }
 
