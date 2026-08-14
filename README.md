@@ -22,6 +22,12 @@ Tick the **Corpse** variant on the versus variants screen, or turn on the
 > grouped into a **single column** of the variants screen instead of one column
 > per mod.
 
+<img width="681" height="232" alt="image" src="https://github.com/user-attachments/assets/cb0a6adb-5ce8-4b7e-b80f-fe38fac4b313" />
+
+<img width="614" height="214" alt="image" src="https://github.com/user-attachments/assets/383f8ba6-1ea0-4967-b8eb-f1c68cb8a4d7" />
+
+<img width="743" height="415" alt="image" src="https://github.com/user-attachments/assets/380f7aff-ccf8-47cc-9120-464357629e19" />
+
 ## Settings
 
 | Setting | Purpose |
