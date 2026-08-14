@@ -1,5 +1,8 @@
 # Corpse
 
+<img width="640" height="480" alt="headhunters_231144_round_00" src="https://github.com/user-attachments/assets/d5b426c8-a1ce-4f69-bfb8-935f775332e0" />
+
+
 A variant that leaves **player corpses** lying on the ground after death instead
 of removing them. Can apply to everyone or to the purple archer only.
 
