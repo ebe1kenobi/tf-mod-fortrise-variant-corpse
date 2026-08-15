@@ -53,14 +53,26 @@ namespace TFModFortRiseVariantCorpse
       isFakingDeath[playerIndex] = false;
       fakeCorpse[playerIndex] = null;
       player[playerIndex] = __instance;
+
+      // Nouvelle manche, nouvel archer : son compteur de fleches redevient visible.
+      // Sans cette ligne, un joueur couche au coup de sifflet gardait un compteur
+      // cache toute la manche suivante - Monocle ne nettoie rien de lui-meme.
+      MyArrowHUD.Show(playerIndex);
     }
 
-    // Le HUD n'est dessine que si le joueur ne fait PAS le mort : sinon il
-    // trahirait la ruse (fleches, indicateur...) alors qu'il est cense etre mort.
-    // Rendre false saute le rendBu vanilla.
+    /// <summary>
+    /// Le HUD n'est dessine que si le joueur ne fait PAS le mort : sinon il trahirait
+    /// la ruse (indicateur au-dessus de la tete) alors qu'il est cense etre mort.
+    ///
+    /// **A ne pas croire sur parole.** HUDRender tient en trois lignes, donc le JIT la
+    /// recopie souvent chez son appelant, et le patch n'a plus rien a intercepter. Ce
+    /// prefix part quand il part ; c'est <see cref="MyArrowHUD"/>, pose sur la methode
+    /// du dessous, qui garantit la disparition du compteur de fleches.
+    /// </summary>
     public static bool HUDRender_patch(Player __instance, bool wrapped)
     {
-      return !isFakingDeath[__instance.PlayerIndex];
+      bool faking;
+      return !isFakingDeath.TryGetValue(__instance.PlayerIndex, out faking) || !faking;
     }
 
     public static void Update_patch(Player __instance)
@@ -92,6 +104,7 @@ namespace TFModFortRiseVariantCorpse
       if (!isFakingDeath[playerIndex] && !player[playerIndex].Dead)
       {
         isFakingDeath[playerIndex] = true;
+        MyArrowHUD.Hide(playerIndex, self.ArrowHUD);
         purpleParticle[playerIndex] = self.ArcherData.PurpleParticles;
         self.ArcherData.PurpleParticles = false;
         //player[playerIndex].Collidable = false;
@@ -113,6 +126,7 @@ namespace TFModFortRiseVariantCorpse
       {
         self.ArcherData.PurpleParticles = purpleParticle[playerIndex];
         isFakingDeath[playerIndex] = false;
+        MyArrowHUD.Show(playerIndex);
         //player[playerIndex].Collidable = true;
         var dynData = DynamicData.For(player[playerIndex]);
         dynData.Set("Collider", collider[playerIndex]);

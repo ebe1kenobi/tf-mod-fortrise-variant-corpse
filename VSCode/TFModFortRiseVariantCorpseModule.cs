@@ -20,6 +20,7 @@ namespace TFModFortRiseVariantCorpse
     ];
     internal Type[] Hookables = [
         typeof(MyPlayer),
+        typeof(MyArrowHUD),
         typeof(MyVariantToggle),
         typeof(MyXGamepadInput),
 
